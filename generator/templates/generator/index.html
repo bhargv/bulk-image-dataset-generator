@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Image Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        textarea { min-height: 100px; resize: vertical; }
+        button { background: #007bff; color: white; padding: 12px 30px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .info { background: #e7f3ff; padding: 15px; border-radius: 4px; margin-bottom: 20px; color: #004085; }
+        .status { margin-top: 20px; padding: 15px; border-radius: 4px; display: none; }
+        .status.success { background: #d4edda; color: #155724; display: block; }
+        .status.error { background: #f8d7da; color: #721c24; display: block; }
+        .loading { display: none; text-align: center; margin-top: 20px; }
+        .loading.active { display: block; }
+        .class-item { background: #f8f9fa; padding: 15px; margin-bottom: 15px; border-radius: 4px; border: 1px solid #dee2e6; }
+        .class-item h3 { font-size: 16px; margin-bottom: 10px; color: #333; }
+        .add-class-btn { background: #28a745; margin-bottom: 20px; }
+        .add-class-btn:hover { background: #218838; }
+        .remove-class-btn { background: #dc3545; padding: 5px 15px; font-size: 14px; margin-top: 10px; }
+        .remove-class-btn:hover { background: #c82333; }
+        #classesContainer { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bulk Image Dataset Generator</h1>
+
+        <div class="info">
+            <strong>Hybrid Generation Mode:</strong> Gemini 2.5 Flash enhances prompts + Tiny SD generates images locally (ultra-fast!)
+        </div>
+
+        <form method="POST" id="datasetForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="api_key">Google Gemini 2.5 Flash API Key:</label>
+                <input type="text" id="api_key" name="api_key" required placeholder="Enter your Gemini API key">
+                <small style="color: #666; display: block; margin-top: 5px;">Get your API key from: <a href="https://aistudio.google.com/app/apikey" target="_blank">https://aistudio.google.com/app/apikey</a></small>
+            </div>
+
+            <div class="form-group">
+                <label for="dataset_name">Dataset Name:</label>
+                <input type="text" id="dataset_name" name="dataset_name" required placeholder="e.g., Animal Dataset">
+            </div>
+
+            <div class="form-group">
+                <label>Define Your Classes:</label>
+                <button type="button" class="add-class-btn" onclick="addClass()">+ Add Class</button>
+                <div id="classesContainer"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="images_per_class">Images per Class:</label>
+                <input type="number" id="images_per_class" name="images_per_class" min="1" max="100" required placeholder="e.g., 10">
+            </div>
+
+            <button type="submit">Generate Dataset</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <p>Generating images... This may take a few minutes.</p>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="status {{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <script>
+        let classCount = 0;
+
+        function addClass() {
+            classCount++;
+            const container = document.getElementById('classesContainer');
+            const classDiv = document.createElement('div');
+            classDiv.className = 'class-item';
+            classDiv.id = 'class-' + classCount;
+            classDiv.innerHTML = `
+                <h3>Class ${classCount}</h3>
+                <div class="form-group">
+                    <label>Class Name:</label>
+                    <input type="text" name="class_name_${classCount}" required placeholder="e.g., Cat, Dog, Car">
+                </div>
+                <div class="form-group">
+                    <label>Class Features/Description:</label>
+                    <textarea name="class_features_${classCount}" required placeholder="e.g., a furry animal with whiskers, sitting pose, outdoor background"></textarea>
+                </div>
+                <button type="button" class="remove-class-btn" onclick="removeClass(${classCount})">Remove Class</button>
+            `;
+            container.appendChild(classDiv);
+        }
+
+        function removeClass(id) {
+            const classDiv = document.getElementById('class-' + id);
+            classDiv.remove();
+        }
+
+        // Add first class by default
+        addClass();
+
+        document.getElementById('datasetForm').addEventListener('submit', function(e) {
+            const container = document.getElementById('classesContainer');
+            if (container.children.length === 0) {
+                e.preventDefault();
+                alert('Please add at least one class!');
+                return;
+            }
+            document.getElementById('loading').classList.add('active');
+        });
+    </script>
+</body>
+</html>
